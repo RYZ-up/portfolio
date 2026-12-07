@@ -4,7 +4,10 @@
 // Concurrent visits: the write is conditional on the ETag that was read
 // (`onlyIfMatch`), so two visitors at the same instant can never overwrite
 // each other; the loser simply re-reads and tries again.
+//
+// Each new visit is also added to the day's tally for the morning e-mail (netlify/lib/visit-days.mjs).
 import { getStore } from '@netlify/blobs';
+import { recordVisit } from '../lib/visit-days.mjs';
 
 const KEY = 'total';
 // Visits counted by the previous Firestore counter (portfolio_compteur/visits)
@@ -37,12 +40,26 @@ async function increment(store) {
   throw new Error('too much contention');
 }
 
-export default async function handler(req) {
+// The browser sends the referring site's host name ({ ref }); anything else is ignored.
+async function referrer(req) {
+  try {
+    return JSON.parse(await req.text())?.ref;
+  } catch {
+    return '';
+  }
+}
+
+export default async function handler(req, context) {
   if (req.method !== 'GET' && req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
   try {
     const store = getStore({ name: 'visits', consistency: 'strong' });
     if (req.method === 'GET') return json({ count: HISTORICAL + (await read(store)).count });
-    return json({ count: HISTORICAL + (await increment(store)) });
+    const count = await increment(store);
+    // The day's tally runs after the answer and can never cost the visitor the counter.
+    const tally = recordVisit({ ref: await referrer(req), userAgent: req.headers.get('user-agent') ?? '', country: context?.geo?.country?.code }).catch(() => {});
+    if (context?.waitUntil) context.waitUntil(tally);
+    else await tally;
+    return json({ count: HISTORICAL + count });
   } catch {
     return json({ error: 'counter unavailable' }, 503);
   }
