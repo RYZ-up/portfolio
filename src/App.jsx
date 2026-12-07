@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Hero } from '@/components/site/hero.jsx';
 import { SitePage } from '@/components/site/site-shell.jsx';
 import { ProjectsSection } from '@/components/site/projects-section.jsx';
-import { KeyboardSection } from '@/components/site/skills-section.jsx';
+import { KeyboardSection, useDesktop } from '@/components/site/skills-section.jsx';
 
 // Below-the-fold sections ship as their own chunks, fetched as soon as the browser is idle
 // so they are ready before anyone scrolls there. Until then an empty section with the same
@@ -23,24 +23,29 @@ function Deferred({ id, children }) {
 }
 
 export default function App() {
+  // Phones (< 768 px) get neither the keyboard nor the wave monitor, and never download them.
+  const desktop = useDesktop();
+
   useEffect(() => {
-    const preload = () => Object.values(loaders).forEach(load => load());
+    const preload = () => Object.entries(loaders).forEach(([id, load]) => (desktop || id !== 'signal') && load());
     if ('requestIdleCallback' in window) {
       const id = requestIdleCallback(preload, { timeout: 2500 });
       return () => cancelIdleCallback(id);
     }
     const id = setTimeout(preload, 1200);
     return () => clearTimeout(id);
-  }, []);
+  }, [desktop]);
 
   return (
     <SitePage>
       <Hero />
       <ProjectsSection />
-      <KeyboardSection />
-      <Deferred id="signal">
-        <SignalSection />
-      </Deferred>
+      {desktop && <KeyboardSection />}
+      {desktop && (
+        <Deferred id="signal">
+          <SignalSection />
+        </Deferred>
+      )}
       <Deferred id="activite">
         <ActivitySection />
       </Deferred>

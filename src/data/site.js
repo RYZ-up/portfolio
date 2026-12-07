@@ -11,8 +11,8 @@ export const toc = {
 
 export const nav = [
   { id: 'projets', label: b('Projets', 'Work') },
-  { id: 'competences', label: b('Compétences', 'Skills') },
-  { id: 'signal', label: b('Signal', 'Signal') },
+  { id: 'competences', label: b('Compétences', 'Skills'), desktopOnly: true },
+  { id: 'signal', label: b('Signal', 'Signal'), desktopOnly: true },
   { id: 'activite', label: b('Activité', 'Activity') },
   { id: 'ia', label: b('IA', 'AI') },
   { id: 'faq', label: b('FAQ', 'FAQ') },
@@ -193,7 +193,6 @@ export const skills = {
     'Chaque touche allumée est un outil : plus elle brille, plus je m’en sers dans mes projets. Tapez une lettre ou un raccourci, sur votre clavier ou sur celui-ci.',
     'Every lit key is a tool: the brighter it glows, the more my projects use it. Type a letter or a shortcut, on your keyboard or this one.'
   ),
-  sub: b('Chaque touche est un outil : plus elle brille, plus je m’en sers. Touchez-en une pour voir les projets.', 'Every key is a tool: the brighter, the more I use it. Tap one to see the projects.'),
   hintTitle: b('Tapez une lettre.', 'Type a letter.'),
   hint: b('Chaque touche allumée correspond à un outil que j’utilise.', 'Every lit key maps to a tool I use.'),
   live: b('Appuyez sur une touche ou un raccourci', 'Press a key or a shortcut'),

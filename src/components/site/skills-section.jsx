@@ -2,14 +2,13 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m, useInView, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { AiBrain01Icon, CpuIcon } from '@hugeicons/core-free-icons';
-import { cn } from '@/lib/utils';
 import { useI18n } from '@/i18n/I18nProvider.jsx';
 import { gallery } from '@/data/projects.js';
 import { skillKeys, skills } from '@/data/site.js';
 import { FrameRule } from '@/components/site/frame.jsx';
 
-// three.js is heavy: the keyboard is only fetched once the section is near,
-// and never on phones, where a grid of keycaps does the same job.
+// three.js is heavy: the keyboard is only fetched once the section is near.
+// Phones never get this section (App.jsx).
 const MechKeyboard = lazy(() => import('@/components/ui/mech-keyboard').then(mod => ({ default: mod.MechKeyboard })));
 
 const LETTERS = Object.keys(skillKeys);
@@ -95,7 +94,7 @@ function SkillLogo({ skill, className }) {
   return <img src={`/logos/${skill.logo}.svg`} alt="" className={`${className} object-contain`} loading="lazy" />;
 }
 
-function useDesktop() {
+export function useDesktop() {
   const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 768px)').matches);
   useEffect(() => {
     const media = window.matchMedia('(min-width: 768px)');
@@ -152,31 +151,6 @@ function LiveKeys({ codes, lang, layout }) {
   );
 }
 
-// Phones: the keyboard becomes a grid of keycaps, lit with the same heat map.
-function KeycapGrid({ letter, onPick }) {
-  return (
-    <div className="mt-8 grid grid-cols-6 gap-2 sm:grid-cols-8">
-      {LETTERS.map(k => (
-        <button
-          key={k}
-          type="button"
-          onClick={() => onPick(k)}
-          aria-label={skillKeys[k].name}
-          aria-pressed={letter === k}
-          style={{ '--heat': HEAT_OF(k) }}
-          className={cn(
-            'relative grid aspect-square place-items-center rounded-xl border border-b-[3px] bg-card shadow-[0_0_calc(var(--heat)*18px)_-4px_rgb(224_86_159/calc(var(--heat)*0.7))] transition-transform active:translate-y-px',
-            letter === k ? 'border-[#E0569F]/70' : 'border-white/10'
-          )}
-        >
-          <SkillLogo skill={skillKeys[k]} className="size-5" />
-          <span className="absolute top-1 left-1.5 font-mono text-[9px] text-muted-foreground">{k}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 // Strip under the keyboard: only the logo and name of the tool behind the last key.
 function SkillStrip({ letter, lang }) {
   const skill = skillKeys[letter];
@@ -213,7 +187,6 @@ export function KeyboardSection() {
   const frameRef = useRef(null);
   const near = useInView(ref, { once: true, margin: '400px 0px' });
   const seen = useInView(frameRef, { once: true, amount: 0.6 });
-  const desktop = useDesktop();
   const reduce = useReducedMotion();
   const layout = useKeyboardLayout();
   const highlight = useMemo(() => LETTERS.map(k => codeOf(k, layout)), [layout]);
@@ -228,7 +201,7 @@ export function KeyboardSection() {
 
   // Auto demo, once: waits for the keyboard to load, stops at the first real key or click.
   useEffect(() => {
-    if (!desktop || !seen || reduce) return;
+    if (!seen || reduce) return;
     const timers = [];
     let stopped = false;
     const stop = () => {
@@ -251,7 +224,7 @@ export function KeyboardSection() {
     };
     run();
     return stop;
-  }, [desktop, seen, reduce]);
+  }, [seen, reduce]);
 
   const onKey = (code, pressed) => {
     held.current = pressed ? [...held.current.filter(c => c !== code), code] : held.current.filter(c => c !== code);
@@ -269,27 +242,20 @@ export function KeyboardSection() {
   return (
     <section id="competences" ref={ref} className="relative mx-auto max-w-5xl scroll-mt-20 px-5 pt-20 pb-8 md:px-6 md:pt-28 md:pb-10">
       <FrameRule className="top-0" />
-      <SectionHead kicker={skills.kicker[lang]} title={skills.title[lang]} sub={desktop ? skills.subDesktop[lang] : skills.sub[lang]} />
+      <SectionHead kicker={skills.kicker[lang]} title={skills.title[lang]} sub={skills.subDesktop[lang]} />
 
-      {desktop ? (
-        <div className="mt-10">
-          {/* No frame or background, even on focus: keyboard users see the hint above light up instead. */}
-          <div ref={frameRef} className="group/kb relative h-112">
-            <LiveKeys codes={live} lang={lang} layout={layout} />
-            {near && (
-              <Suspense fallback={null}>
-                <MechKeyboard className="absolute inset-0 rounded-3xl focus-visible:ring-0" interactive recorder={false} sound={false} layout={layout} highlight={highlight} heat={heat} controlRef={control} onKey={onKey} />
-              </Suspense>
-            )}
-          </div>
-          <SkillStrip letter={letter} lang={lang} />
+      <div className="mt-10">
+        {/* No frame or background, even on focus: keyboard users see the hint above light up instead. */}
+        <div ref={frameRef} className="group/kb relative h-112">
+          <LiveKeys codes={live} lang={lang} layout={layout} />
+          {near && (
+            <Suspense fallback={null}>
+              <MechKeyboard className="absolute inset-0 rounded-3xl focus-visible:ring-0" interactive recorder={false} sound={false} layout={layout} highlight={highlight} heat={heat} controlRef={control} onKey={onKey} />
+            </Suspense>
+          )}
         </div>
-      ) : (
-        <>
-          <KeycapGrid letter={letter} onPick={setLetter} />
-          <SkillStrip letter={letter} lang={lang} />
-        </>
-      )}
+        <SkillStrip letter={letter} lang={lang} />
+      </div>
     </section>
   );
 }

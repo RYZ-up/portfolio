@@ -111,7 +111,7 @@ export function SiteFooter() {
             <ColumnTitle>{footer.sections[lang]}</ColumnTitle>
             <div className="flex flex-col gap-2.5">
               {nav.map(n => (
-                <FooterLink key={n.id} href={`#${n.id}`}>
+                <FooterLink key={n.id} href={`#${n.id}`} className={n.desktopOnly ? 'max-md:hidden' : undefined}>
                   {n.label[lang]}
                 </FooterLink>
               ))}
